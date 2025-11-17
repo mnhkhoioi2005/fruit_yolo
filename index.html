@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fruit Scanner</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4CAF50;
+            --text: #2c3e50;
+            --bg: #f8f9fa;
+            --error: #e74c3c;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            padding: 20px;
+            text-align: center;
+            min-height: 100vh;
+        }
+
+        .card {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+        }
+
+        .header h1 {
+            font-size: 1.6rem;
+            font-weight: 600;
+        }
+
+        .body {
+            padding: 25px;
+        }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            font-size: 1rem;
+            transition: transform 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .preview {
+            width: 100%;
+            max-height: 320px;
+            object-fit: contain;
+            margin: 20px 0;
+            border-radius: 12px;
+            display: none;
+            background: #f0f0f0;
+        }
+
+        .result {
+            background: #e8f5e8;
+            padding: 18px;
+            border-radius: 12px;
+            margin-top: 15px;
+            text-align: left;
+            display: none;
+            line-height: 1.8;
+            font-size: 0.98rem;
+        }
+
+        .result strong {
+            color: var(--primary);
+        }
+
+        .result.error {
+            background: #fde8e8;
+        }
+
+        .result.error strong {
+            color: var(--error);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 25px;
+            display: none;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #e0e0e0;
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 12px;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="card">
+        <div class="header">
+            <h1>Fruit Scanner</h1>
+        </div>
+        <div class="body">
+            <label class="btn" for="fileInput">Chọn ảnh từ thiết bị</label>
+            <input type="file" id="fileInput" accept="image/*" />
+
+            <img id="preview" class="preview" alt="Preview" />
+
+            <div id="loading" class="loading">
+                <div class="spinner"></div>
+                <p>Đang nhận diện trái cây...</p>
+            </div>
+
+            <div id="result" class="result"></div>
+        </div>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const preview = document.getElementById('preview');
+        const loading = document.getElementById('loading');
+        const result = document.getElementById('result');
+
+        // Hiển thị preview ngay khi chọn ảnh
+        function showPreview(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                preview.src = e.target.result;
+                preview.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Hiển thị kết quả
+        function showResult(data) {
+            result.classList.remove('error');
+            if (data.error) {
+                result.classList.add('error');
+                result.innerHTML = `<strong>Lỗi:</strong> ${data.error}`;
+            } else {
+                result.innerHTML = `
+                    <strong>Trái cây:</strong> ${data.fruit || 'Không xác định'}<br>
+                    <strong>Dinh dưỡng:</strong> ${data.nutrition || 'Không có thông tin'}<br>
+                    <strong>Chất lượng:</strong> ${data.quality || 'Không xác định'}<br>
+                    <strong>Khuyết tật:</strong> ${data.defect || 'Không phát hiện'}
+                `;
+            }
+            result.style.display = 'block';
+        }
+
+        // Xử lý khi chọn file
+        fileInput.onchange = async () => {
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            // Hiển thị preview ngay lập tức
+            showPreview(file);
+
+            // Chuẩn bị data và hiển thị loading
+            const fd = new FormData();
+            fd.append('file', file);
+            loading.style.display = 'block';
+            result.style.display = 'none';
+
+            try {
+                // Gọi API
+                const response = await fetch('http://127.0.0.1:5000/predict', {
+                    method: 'POST',
+                    body: fd
+                });
+                
+                console.log('Response status:', response.status);
+                const data = await response.json();
+                console.log('Response data:', data);
+
+                // Ẩn loading và hiển thị kết quả
+                loading.style.display = 'none';
+                showResult(data);
+
+                // Cập nhật ảnh từ server nếu có
+                if (data.image_url) {
+                    preview.src = data.image_url;
+                }
+
+            } catch (error) {
+                console.error('Error:', error);
+                loading.style.display = 'none';
+                result.classList.add('error');
+                result.innerHTML = `<strong>Lỗi kết nối server:</strong> ${error.message}`;
+                result.style.display = 'block';
+            }
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+# Virtual environments
+fruit_env/
+venv/
+env/
+.env
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Models (too large for git)
+*.h5
+*.pt
+*.pth
+*.onnx
+*.pkl
+*.joblib
+
+# Data directories (usually too large)
+data/
+dataset/
+datasets/
+
+# Training outputs
+runs/
+results/
+logs/
+*.log
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+temp/
+
+# Large files
+*.zip
+*.tar.gz
+*.rar
